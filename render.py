@@ -183,6 +183,16 @@ CARD_BG = (255, 255, 255)
 RULE = (205, 200, 186)
 STRIP = (232, 228, 216)
 
+# Story-grid geometry. The grid is three columns of region blocks; every
+# measurement below is derived from these six numbers, so a layout tweak
+# touches one place instead of a dozen scattered literals.
+MARGIN = 14    # page margin at the left and right edges (px)
+GUTTER = 30    # gap between two story columns (px)
+COL_W = 312    # story column width (px)
+HEADER_H = 20  # region header band height (px)
+CARD_H = 36    # story card pitch: headline row + body row + gap (px)
+CARD_BOX_H = 34  # story card rectangle height (px)
+
 
 def typeface(size, bold=False):
     return ImageFont.truetype(SANS_BOLD if bold else SANS, size)
@@ -246,8 +256,8 @@ def group_by_region(rows):
 
 
 def block_height(n_stories):
-    # region header (20) + one 36px card per story
-    return 20 + 36 * n_stories
+    # region header (HEADER_H) + one CARD_H pitch per story
+    return HEADER_H + CARD_H * n_stories
 
 
 def draw():
@@ -321,23 +331,23 @@ def draw():
         columns[pick].append((name, items))
         heights[pick] += block_height(len(items)) + 10
     top, bottom = 200, 934
-    col_x = [14, 356, 698]
-    col_w = 312
+    col_x = [MARGIN, MARGIN + COL_W + GUTTER, MARGIN + 2 * (COL_W + GUTTER)]
+    col_w = COL_W
     lowest = top
     for ci, blocks in enumerate(columns):
         used = sum(block_height(len(items)) + 10 for _, items in blocks) - 10
         slack = (bottom - top - used) // max(1, len(blocks))
         y = top
         for name, items in blocks:
-            d.rectangle([col_x[ci], y, col_x[ci] + col_w, y + 20], fill=DEEP)
+            d.rectangle([col_x[ci], y, col_x[ci] + col_w, y + HEADER_H], fill=DEEP)
             d.text((col_x[ci] + 8, y + 3), name, font=typeface(12, True),
                    fill=(255, 255, 255))
             count = str(len(items))
             d.text((col_x[ci] + col_w - 8 - d.textlength(count, font=typeface(11, True)),
                     y + 4), count, font=typeface(11, True), fill=GOLD)
-            y += 20
+            y += HEADER_H
             for _, mark, head, body in items:
-                d.rectangle([col_x[ci], y + 1, col_x[ci] + col_w, y + 35],
+                d.rectangle([col_x[ci], y + 1, col_x[ci] + col_w, y + 1 + CARD_BOX_H],
                             fill=CARD_BG, outline=RULE)
                 d.text((col_x[ci] + 5, y + 4), "[%s]" % mark,
                        font=typeface(11, True), fill=mark_colour(mark))
@@ -347,7 +357,7 @@ def draw():
                 d.text((col_x[ci] + 5, y + 20),
                        fit(d, body, typeface(10), col_w - 10),
                        font=typeface(10), fill=MUTE)
-                y += 36
+                y += CARD_H
             y += slack + 10
         lowest = max(lowest, y)
     assert lowest <= bottom + 12, "grid overflow: %d" % lowest
